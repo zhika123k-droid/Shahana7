@@ -953,6 +953,66 @@ setInterval(function() {
 })();
 </script>
 
+<script>
+(function() {
+  function dragAnyElement(el, isHeart) {
+    if (!el || el.dataset.freeMove === '1' || document.body.classList.contains('client-mode')) return;
+    el.dataset.freeMove = '1';
+    el.style.touchAction = 'none';
+    el.style.cursor = 'move';
+    if (isHeart) {
+      el.style.pointerEvents = 'auto';
+      el.style.zIndex = '999';
+    }
+
+    var sx = 0, sy = 0, mx = parseFloat(el.dataset.mx) || 0, my = parseFloat(el.dataset.my) || 0, moving = false;
+
+    el.addEventListener('touchstart', function(e) {
+      if (document.body.classList.contains('client-mode')) return;
+      if (!isHeart) {
+        if (typeof activeEditable !== 'undefined') activeEditable = el;
+        var tb = document.getElementById('fontToolbar');
+        if (tb) tb.classList.add('active');
+      } else {
+        e.stopPropagation();
+      }
+      sx = e.touches[0].clientX - mx;
+      sy = e.touches[0].clientY - my;
+      moving = true;
+    }, { passive: true });
+
+    el.addEventListener('touchmove', function(e) {
+      if (!moving || document.body.classList.contains('client-mode')) return;
+      var dx = e.touches[0].clientX - sx;
+      var dy = e.touches[0].clientY - sy;
+      if (Math.abs(dx - mx) > 2 || Math.abs(dy - my) > 2) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        mx = dx;
+        my = dy;
+        el.dataset.mx = mx;
+        el.dataset.my = my;
+        if (isHeart) {
+          el.style.transform = 'translate(calc(-50% + ' + mx + 'px), calc(-48% + ' + my + 'px))';
+        } else {
+          el.style.transform = 'translate(' + mx + 'px, ' + my + 'px)';
+        }
+      }
+    }, { passive: false });
+
+    el.addEventListener('touchend', function() { moving = false; });
+  }
+
+  setInterval(function() {
+    if (document.body.classList.contains('client-mode')) return;
+    var ht = document.querySelector('.classic-heart');
+    if (ht) dragAnyElement(ht, true);
+    document.querySelectorAll('.editable, [contenteditable="true"]').forEach(function(el) {
+      dragAnyElement(el, false);
+    });
+  }, 400);
+})();
+</script>
 
 
 </body>
