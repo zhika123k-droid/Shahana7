@@ -858,26 +858,28 @@ setInterval(function() {
 </script>
 <script>
 (function() {
-  function parseMobileDate(str) {
+  var box = document.querySelector('.timer-overlay');
+  if (box) {
+    var spans = box.querySelectorAll('span');
+    if (spans[0]) spans[0].id = 'real_d';
+    if (spans[1]) spans[1].id = 'real_h';
+    if (spans[2]) spans[2].id = 'real_m';
+    if (spans[3]) spans[3].id = 'real_s';
+  }
+
+  function parseDateSafe(str) {
     if (!str) return null;
     var p = str.match(/\d+/g);
     if (!p || p.length < 3) return null;
-    return new Date(
-      parseInt(p[0], 10),
-      parseInt(p[1], 10) - 1,
-      parseInt(p[2], 10),
-      p[3] ? parseInt(p[3], 10) : 0,
-      p[4] ? parseInt(p[4], 10) : 0,
-      0
-    );
+    return new Date(+p[0], +p[1] - 1, +p[2], p[3] ? +p[3] : 0, p[4] ? +p[4] : 0, 0);
   }
 
-  function syncClockNow() {
+  function runClock() {
     var inp = document.getElementById('eventDateInput');
     var val = (inp && inp.value) ? inp.value : (document.body.dataset.eventDate || '2026-12-28T16:00');
     document.body.dataset.eventDate = val;
 
-    var dt = parseMobileDate(val);
+    var dt = parseDateSafe(val);
     if (!dt || isNaN(dt.getTime())) return;
 
     if (typeof selectCalendarDay === 'function') {
@@ -887,23 +889,27 @@ setInterval(function() {
     var diff = dt.getTime() - Date.now();
     if (diff < 0) diff = 0;
 
-    var dEl = document.getElementById('d');
-    var hEl = document.getElementById('h');
-    var mEl = document.getElementById('m');
-    var sEl = document.getElementById('s');
+    var d = String(Math.floor(diff / 86400000)).padStart(2, '0');
+    var h = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+    var m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+    var s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
 
-    if (dEl) dEl.innerText = String(Math.floor(diff / 86400000)).padStart(2, '0');
-    if (hEl) hEl.innerText = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
-    if (mEl) mEl.innerText = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
-    if (sEl) sEl.innerText = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+    if (document.getElementById('real_d')) document.getElementById('real_d').innerText = d;
+    if (document.getElementById('real_h')) document.getElementById('real_h').innerText = h;
+    if (document.getElementById('real_m')) document.getElementById('real_m').innerText = m;
+    if (document.getElementById('real_s')) document.getElementById('real_s').innerText = s;
   }
 
   var inp = document.getElementById('eventDateInput');
   if (inp) {
-    inp.addEventListener('input', syncClockNow);
-    inp.addEventListener('change', syncClockNow);
-    inp.addEventListener('blur', syncClockNow);
+    inp.addEventListener('input', runClock);
+    inp.addEventListener('change', runClock);
   }
+
+  runClock();
+  setInterval(runClock, 1000);
+})();
+</script>
 
   syncClockNow();
   setInterval(syncClockNow, 1000);
