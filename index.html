@@ -859,7 +859,7 @@ setInterval(function() {
 <script>
 (function() {
   function enableFreeDrag(el) {
-    if (!el || el.dataset.freeDrag === '1') return;
+    if (!el || el.dataset.freeDrag === '1' || document.body.classList.contains('client-mode')) return;
     el.dataset.freeDrag = '1';
     el.style.touchAction = 'none';
     el.style.cursor = 'move';
@@ -894,10 +894,28 @@ setInterval(function() {
   }
 
   setInterval(function() {
-    document.querySelectorAll('.editable, [contenteditable="true"]').forEach(enableFreeDrag);
+    if (!document.body.classList.contains('client-mode')) {
+      document.querySelectorAll('.editable, [contenteditable="true"]').forEach(enableFreeDrag);
+    }
   }, 500);
+
+  var origCopy = window.copyClientCode;
+  window.copyClientCode = function() {
+    document.querySelectorAll('.custom-5-bar, .pg-ctrl, #globalRestoreBtn').forEach(function(el) {
+      el.dataset.tempHide = '1';
+      el.style.display = 'none';
+    });
+    if (typeof origCopy === 'function') origCopy();
+    setTimeout(function() {
+      document.querySelectorAll('[data-temp-hide="1"]').forEach(function(el) {
+        el.style.display = 'flex';
+        delete el.dataset.tempHide;
+      });
+    }, 300);
+  };
 })();
 </script>
+
 
 
 </body>
