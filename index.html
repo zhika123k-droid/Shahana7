@@ -858,21 +858,42 @@ setInterval(function() {
 </script>
 <script>
 (function() {
-  var highestId = window.setInterval(function(){}, 9999);
-  for (var i = 1; i <= highestId; i++) {
-    window.clearInterval(i);
+  var inp = document.getElementById('eventDateInput');
+
+  function updateAllFromDate() {
+    var val = (inp && inp.value) ? inp.value : (document.body.dataset.eventDate || '2026-12-28T16:00:00');
+    document.body.dataset.eventDate = val;
+    var dt = new Date(val);
+    if (isNaN(dt.getTime())) return;
+
+    // ١. گۆڕینی دڵەکەی ناو ڕۆژژمێرەکە بۆ ڕۆژە نوێیەکە
+    if (typeof selectCalendarDay === 'function') {
+      selectCalendarDay(dt.getDate());
+    }
+
+    // ٢. ژماردنی کاتژمێرەکە بە وردی
+    var diff = dt.getTime() - Date.now();
+    if (diff < 0) diff = 0;
+    var dEl = document.getElementById('d');
+    var hEl = document.getElementById('h');
+    var mEl = document.getElementById('m');
+    var sEl = document.getElementById('s');
+    if (dEl) dEl.innerText = String(Math.floor(diff / 86400000)).padStart(2, '0');
+    if (hEl) hEl.innerText = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+    if (mEl) mEl.innerText = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+    if (sEl) sEl.innerText = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
   }
 
-  function runAccurateClock() {
-    var inp = document.getElementById('eventDateInput');
-    var savedDate = document.body.dataset.eventDate || (inp ? inp.value : '2026-12-28T16:00:00');
-    var target = new Date(savedDate).getTime();
-    if (isNaN(target)) return;
+  if (inp) {
+    inp.addEventListener('input', updateAllFromDate);
+    inp.addEventListener('change', updateAllFromDate);
+  }
 
-    function tick() {
-      var diff = target - Date.now();
-      if (diff <= 0) diff = 0;
-      if (document.getElementById('d')) document.getElementById('d').innerText = String(Math.floor(diff / 86400000)).padStart(2, '0');
+  updateAllFromDate();
+  setInterval(updateAllFromDate, 1000);
+})();
+</script>
+
       if (document.getElementById('h')) document.getElementById('h').innerText = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
       if (document.getElementById('m')) document.getElementById('m').innerText = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
       if (document.getElementById('s')) document.getElementById('s').innerText = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
