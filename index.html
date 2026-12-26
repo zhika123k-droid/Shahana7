@@ -858,46 +858,40 @@ setInterval(function() {
 </script>
 <script>
 (function() {
-  function enableFreeDrag(el) {
-    if (!el || el.dataset.freeDrag === '1' || document.body.classList.contains('client-mode')) return;
-    el.dataset.freeDrag = '1';
-    el.style.touchAction = 'none';
-    el.style.cursor = 'move';
-    var sx = 0, sy = 0, mx = 0, my = 0, dragging = false;
-
-    el.addEventListener('touchstart', function(e) {
-      if (document.body.classList.contains('client-mode')) return;
-      if (typeof activeEditable !== 'undefined') activeEditable = el;
-      var tb = document.getElementById('fontToolbar');
-      if (tb) tb.classList.add('active');
-      sx = e.touches[0].clientX - mx;
-      sy = e.touches[0].clientY - my;
-      dragging = true;
-    }, { passive: true });
-
-    el.addEventListener('touchmove', function(e) {
-      if (!dragging || document.body.classList.contains('client-mode')) return;
-      var dx = e.touches[0].clientX - sx;
-      var dy = e.touches[0].clientY - sy;
-      if (Math.abs(dx - mx) > 3 || Math.abs(dy - my) > 3) {
-        e.preventDefault();
-        e.stopPropagation();
-        mx = dx;
-        my = dy;
-        el.dataset.mx = mx;
-        el.dataset.my = my;
-        el.style.transform = 'translate(' + mx + 'px, ' + my + 'px)';
-      }
-    }, { passive: false });
-
-    el.addEventListener('touchend', function() { dragging = false; });
+  var highestId = window.setInterval(function(){}, 9999);
+  for (var i = 1; i <= highestId; i++) {
+    window.clearInterval(i);
   }
 
-  setInterval(function() {
-    if (!document.body.classList.contains('client-mode')) {
-      document.querySelectorAll('.editable, [contenteditable="true"]').forEach(enableFreeDrag);
+  function runAccurateClock() {
+    var inp = document.getElementById('eventDateInput');
+    var savedDate = document.body.dataset.eventDate || (inp ? inp.value : '2026-12-28T16:00:00');
+    var target = new Date(savedDate).getTime();
+    if (isNaN(target)) return;
+
+    function tick() {
+      var diff = target - Date.now();
+      if (diff <= 0) diff = 0;
+      if (document.getElementById('d')) document.getElementById('d').innerText = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      if (document.getElementById('h')) document.getElementById('h').innerText = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+      if (document.getElementById('m')) document.getElementById('m').innerText = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      if (document.getElementById('s')) document.getElementById('s').innerText = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
     }
-  }, 500);
+    tick();
+    setInterval(tick, 1000);
+  }
+  runAccurateClock();
+
+  var origCopy = window.copyClientCode;
+  window.copyClientCode = function() {
+    var inp = document.getElementById('eventDateInput');
+    if (inp && inp.value) document.body.dataset.eventDate = inp.value;
+    document.querySelectorAll('.custom-5-bar, .pg-ctrl, #globalRestoreBtn').forEach(function(el) { el.remove(); });
+    if (typeof origCopy === 'function') origCopy();
+  };
+})();
+</script>
+
 
   var origCopy = window.copyClientCode;
   window.copyClientCode = function() {
