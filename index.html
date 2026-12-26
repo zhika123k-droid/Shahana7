@@ -695,26 +695,7 @@ if (tb) {
 
 
 </script>
-  <script>
-setInterval(function() {
-  var inp = document.getElementById('eventDateInput');
-  var val = (inp && inp.value) ? inp.value : '2027-05-15T16:00:00';
-  var t = new Date(val).getTime();
-  if (isNaN(t) || t <= Date.now()) t = Date.now() + 864000000;
-  var diff = t - Date.now();
-  var d = String(Math.floor(diff / 86400000)).padStart(2, '0');
-  var h = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
-  var m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
-  var s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
-  var spans = document.querySelectorAll('.t-box span');
-  if (spans.length >= 4) {
-    spans[0].innerText = d;
-    spans[1].innerText = h;
-    spans[2].innerText = m;
-    spans[3].innerText = s;
-  }
-}, 1000);
-</script>
+  
 <script>
 (function() {
   var sel = null;
@@ -1011,6 +992,47 @@ setInterval(function() {
       dragAnyElement(el, false);
     });
   }, 400);
+})();
+</script>
+<script>
+(function() {
+  if (document.body.classList.contains('client-mode')) {
+    var st = document.createElement('style');
+    st.textContent = '.custom-5-bar, .pg-ctrl, #globalRestoreBtn, #editorPanel, #fontToolbar, #copyBar { display: none !important; }';
+    document.head.appendChild(st);
+    return;
+  }
+
+  function enableHeartMove() {
+    var ht = document.querySelector('.classic-heart');
+    if (!ht || ht.dataset.hMove === '1') return;
+    ht.dataset.hMove = '1';
+    ht.style.pointerEvents = 'auto';
+    ht.style.touchAction = 'none';
+    ht.style.cursor = 'move';
+    ht.style.zIndex = '999';
+
+    var sx = 0, sy = 0, mx = 0, my = 0, drag = false;
+    ht.addEventListener('touchstart', function(e) {
+      e.stopPropagation();
+      sx = e.touches[0].clientX - mx;
+      sy = e.touches[0].clientY - my;
+      drag = true;
+    }, { passive: true });
+
+    ht.addEventListener('touchmove', function(e) {
+      if (!drag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      mx = e.touches[0].clientX - sx;
+      my = e.touches[0].clientY - sy;
+      ht.style.transform = 'translate(calc(-50% + ' + mx + 'px), calc(-48% + ' + my + 'px))';
+    }, { passive: false });
+
+    ht.addEventListener('touchend', function() { drag = false; });
+  }
+
+  setInterval(enableHeartMove, 500);
 })();
 </script>
 
