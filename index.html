@@ -996,45 +996,127 @@ setInterval(function() {
 </script>
 <script>
 (function() {
+  // ١. ڕاگرتنی کاتژمێرە کۆنەکانی ١٣٩ ڕۆژ
+  for (var i = 1; i < 99999; i++) {
+    window.clearInterval(i);
+  }
+
+  function parseDateExact(str) {
+    if (!str) return null;
+    var p = str.match(/\d+/g);
+    if (!p || p.length < 3) return null;
+    return new Date(+p[0], +p[1] - 1, +p[2], p[3] ? +p[3] : 0, p[4] ? +p[4] : 0, 0).getTime();
+  }
+
+  // ٢. کاتژمێرێکی ورد بۆ ستۆدیۆ و بۆ لینکی کڕیار
+  function startCleanClock() {
+    var inp = document.getElementById('eventDateInput');
+    var dateStr = document.body.getAttribute('data-final-date') || (inp && inp.value) || '2026-12-31T16:00';
+    var targetTs = parseDateExact(dateStr);
+    if (!targetTs) return;
+
+    function updateNow() {
+      if (inp && inp.value && !document.body.classList.contains('client-mode')) {
+        dateStr = inp.value;
+        document.body.setAttribute('data-final-date', dateStr);
+        targetTs = parseDateExact(dateStr);
+      }
+      var diff = targetTs - Date.now();
+      if (diff < 0) diff = 0;
+      var d = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      var h = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+      var m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      var s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+
+      var spans = document.querySelectorAll('.timer-overlay span');
+      if (spans.length >= 4) {
+        spans[0].innerText = d;
+        spans[1].innerText = h;
+        spans[2].innerText = m;
+        spans[3].innerText = s;
+      }
+    }
+    updateNow();
+    window.setInterval(updateNow, 1000);
+  }
+  startCleanClock();
+
+  // ٣. ئەگەر لای کڕیار بوو، تەنها شریتەکان بشارەوە و نووسینەکان بهێڵەرەوە
   if (document.body.classList.contains('client-mode')) {
     var st = document.createElement('style');
-    st.textContent = '.custom-5-bar, .pg-ctrl, #globalRestoreBtn, #editorPanel, #fontToolbar, #copyBar { display: none !important; }';
+    st.textContent = '.custom-5-bar, .pg-ctrl, #globalRestoreBtn, #editorPanel, #fontToolbar, #copyBar { display: none !important; } .saved-client-text { display: block !important; visibility: visible !important; opacity: 1 !important; z-index: 500 !important; }';
     document.head.appendChild(st);
+    document.querySelectorAll('[contenteditable]').forEach(function(el) {
+      el.removeAttribute('contenteditable');
+    });
     return;
   }
 
-  function enableHeartMove() {
+  // ٤. جووڵاندنی دڵەکە بە ئازادی لەسەر ئایفۆن و ئەندرۆید
+  function makeHeartMovable() {
     var ht = document.querySelector('.classic-heart');
-    if (!ht || ht.dataset.hMove === '1') return;
-    ht.dataset.hMove = '1';
+    if (!ht || ht.dataset.iphDrag === '1') return;
+    ht.dataset.iphDrag = '1';
     ht.style.pointerEvents = 'auto';
     ht.style.touchAction = 'none';
-    ht.style.cursor = 'move';
-    ht.style.zIndex = '999';
+    ht.style.zIndex = '9999';
 
-    var sx = 0, sy = 0, mx = 0, my = 0, drag = false;
+    var sx = 0, sy = 0, mx = parseFloat(ht.dataset.mx) || 0, my = parseFloat(ht.dataset.my) || 0, dragging = false;
+
     ht.addEventListener('touchstart', function(e) {
+      e.preventDefault();
       e.stopPropagation();
       sx = e.touches[0].clientX - mx;
       sy = e.touches[0].clientY - my;
-      drag = true;
-    }, { passive: true });
+      dragging = true;
+    }, { passive: false });
 
     ht.addEventListener('touchmove', function(e) {
-      if (!drag) return;
+      if (!dragging) return;
       e.preventDefault();
       e.stopPropagation();
       mx = e.touches[0].clientX - sx;
       my = e.touches[0].clientY - sy;
+      ht.dataset.mx = mx;
+      ht.dataset.my = my;
       ht.style.transform = 'translate(calc(-50% + ' + mx + 'px), calc(-48% + ' + my + 'px))';
     }, { passive: false });
 
-    ht.addEventListener('touchend', function() { drag = false; });
+    ht.addEventListener('touchend', function() { dragging = false; });
   }
+  window.setInterval(makeHeartMovable, 500);
 
-  setInterval(enableHeartMove, 500);
+  // ٥. پاراستنی هەموو نووسینەکان پێش کۆپیکردنی کۆدی کڕیار
+  var prevCopy = window.copyClientCode;
+  window.copyClientCode = function() {
+    var inp = document.getElementById('eventDateInput');
+    if (inp && inp.value) {
+      document.body.setAttribute('data-final-date', inp.value);
+    }
+
+    // دەرهێنانی نووسینەکان لەناو شریتەکان بۆ سەر پەڕەکە تا نەسڕێنەوە
+    document.querySelectorAll('.custom-5-bar, .pg-ctrl').forEach(function(bar) {
+      var page = bar.closest('.page, .door-box, section') || bar.parentElement;
+      bar.querySelectorAll('.editable, [contenteditable], div, span').forEach(function(txt) {
+        if (txt.tagName !== 'BUTTON' && txt.innerText.trim() !== '') {
+          txt.classList.add('saved-client-text');
+          txt.style.zIndex = '500';
+          if (page) page.appendChild(txt);
+        }
+      });
+    });
+
+    document.querySelectorAll('.editable, [contenteditable="true"]').forEach(function(el) {
+      el.classList.add('saved-client-text');
+      el.style.zIndex = '500';
+    });
+
+    if (typeof prevCopy === 'function') prevCopy();
+  };
 })();
 </script>
+
+
 
 
 </body>
